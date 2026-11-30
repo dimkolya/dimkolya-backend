@@ -1,6 +1,6 @@
 package com.dimkolya.education.backend.dto.user;
 
-import com.dimkolya.education.backend.dto.BCryptPasswordLength;
+import com.dimkolya.education.backend.dto.AccountPassword;
 import com.dimkolya.education.backend.model.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -25,10 +25,5 @@ public record UserRegistrationRequestDto(
         @Size(max = 254)
         String email,
 
-        @NotBlank
-        @Size(min = 8, max = 64, message = "{user.password.size}")
-        @BCryptPasswordLength
-        @Pattern(regexp = "^(?=.*[a-zA-Z])(?=.*[0-9]).+$",
-                message = "{user.password.pattern}")
-        String password) {
+        @AccountPassword String password) {
 }

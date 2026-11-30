@@ -10,10 +10,11 @@ import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 
 import static java.lang.annotation.ElementType.FIELD;
+import static java.lang.annotation.ElementType.ANNOTATION_TYPE;
 import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 
-@Target({FIELD, PARAMETER})
+@Target({FIELD, PARAMETER, ANNOTATION_TYPE})
 @Retention(RUNTIME)
 @Constraint(validatedBy = BCryptPasswordLength.Validator.class)
 public @interface BCryptPasswordLength {

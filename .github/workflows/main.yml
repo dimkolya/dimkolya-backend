@@ -17,6 +17,18 @@ jobs:
     name: Test
     if: github.event.action != 'closed' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -29,6 +41,8 @@ jobs:
           cache: maven
 
       - name: Run tests
+        env:
+          ACCOUNT_TEST_DB_URL: "jdbc:postgresql://localhost:5432/postgres?user=postgres&password=test"
         run: ./mvnw --batch-mode verify
 
       - name: Build Docker image
