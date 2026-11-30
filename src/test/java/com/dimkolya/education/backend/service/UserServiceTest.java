@@ -12,11 +12,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,8 +43,6 @@ class UserServiceTest {
     void registersAvailableUserWithDefaultRoleAndEncodedPassword() {
         Role role = new Role();
         role.setName("ROLE_USER");
-        when(userRepository.findByUsername("dima")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail("dima@example.com")).thenReturn(Optional.empty());
         when(roleRepository.findByName("ROLE_USER")).thenReturn(Optional.of(role));
         when(passwordEncoder.encode("secret123")).thenReturn("encoded");
 
@@ -57,10 +59,8 @@ class UserServiceTest {
 
     @Test
     void doesNotSaveWhenUsernameOrEmailIsTaken() {
-        User existing = new User();
-        existing.setEmailVerified(true);
-        when(userRepository.findByUsername("dima")).thenReturn(Optional.of(existing));
-        when(userRepository.findByEmail("dima@example.com")).thenReturn(Optional.of(existing));
+        when(userRepository.existsByUsername("dima")).thenReturn(true);
+        when(userRepository.existsByEmail("dima@example.com")).thenReturn(true);
 
         UserRegistrationResponseDto response = userService.registerUser(
                 new UserRegistrationRequestDto("dima", "dima@example.com", "secret123")
@@ -70,5 +70,40 @@ class UserServiceTest {
         assertThat(response.isUsernameTaken()).isTrue();
         assertThat(response.isEmailTaken()).isTrue();
         verify(userRepository, never()).save(any());
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    void reportsConflictWhenAConcurrentRegistrationWins() {
+        when(roleRepository.findByName("ROLE_USER")).thenReturn(Optional.of(new Role()));
+        when(userRepository.existsByEmail("dima@example.com")).thenReturn(false, true);
+        when(userRepository.save(any(User.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        var response = userService.registerUser(new UserRegistrationRequestDto("dima", "dima@example.com", "secret123"));
+
+        assertThat(response.isSuccess()).isFalse();
+        assertThat(response.isEmailTaken()).isTrue();
+        assertThat(response.isUsernameTaken()).isFalse();
+    }
+
+    @Test
+    void preservesAnUnrelatedWriteFailure() {
+        when(roleRepository.findByName("ROLE_USER")).thenReturn(Optional.of(new Role()));
+        var failure = new DataIntegrityViolationException("invalid role");
+        when(userRepository.save(any(User.class))).thenThrow(failure);
+
+        var request = new UserRegistrationRequestDto("dima", "dima@example.com", "secret123");
+        assertThatThrownBy(() -> userService.registerUser(request)).isSameAs(failure);
+    }
+
+    @Test
+    void deniesProfileAccessWhenAccountHasBeenBlocked() {
+        User user = new User();
+        user.setBlocked(true);
+        when(userRepository.findByUsername("dima")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.getUserByUsername("dima"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
 }
