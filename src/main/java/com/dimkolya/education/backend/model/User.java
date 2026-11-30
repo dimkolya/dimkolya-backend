@@ -84,6 +84,9 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private boolean blocked = false;
 
+    @Column(nullable = false)
+    private long sessionVersion;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "users_roles",

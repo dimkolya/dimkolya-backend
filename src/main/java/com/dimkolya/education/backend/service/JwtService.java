@@ -2,6 +2,7 @@ package com.dimkolya.education.backend.service;
 
 import com.dimkolya.education.backend.dto.jwt.JwtRequestDto;
 import com.dimkolya.education.backend.dto.jwt.JwtResponseDto;
+import com.dimkolya.education.backend.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,18 +22,19 @@ public class JwtService {
 
     private static final Duration EXPIRATION_TIME = Duration.ofDays(1);
 
-    private String generateToken(String username) {
+    private String generateToken(User user) {
         JwtClaimsSet claimsSet = JwtClaimsSet.builder()
-                .subject(username)
+                .subject(user.getUsername())
+                .claim("sv", user.getSessionVersion())
                 .expiresAt(Instant.now().plus(EXPIRATION_TIME))
                 .build();
         return jwtEncoder.encode(JwtEncoderParameters.from(claimsSet)).getTokenValue();
     }
 
     public JwtResponseDto authenticate(JwtRequestDto requestDto) {
-        authenticationManager.authenticate(
+        var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(requestDto.username(), requestDto.password())
         );
-        return new JwtResponseDto(generateToken(requestDto.username()));
+        return new JwtResponseDto(generateToken((User) authentication.getPrincipal()));
     }
 }

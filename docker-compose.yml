@@ -26,6 +26,16 @@ services:
       DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_PRIVATE_KEY: file:/app/keys/private.pem
       JWT_PUBLIC_KEY: file:/app/keys/public.pem
+      ACCOUNT_MAIL_ENABLED: ${ACCOUNT_MAIL_ENABLED:-false}
+      ACCOUNT_PUBLIC_BASE_URL: ${ACCOUNT_PUBLIC_BASE_URL:-https://dimkolya.ru}
+      ACCOUNT_MAIL_FROM: ${ACCOUNT_MAIL_FROM:-}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_SSL: ${SMTP_SSL:-false}
     volumes:
       - ./keys:/app/keys:ro
     depends_on:

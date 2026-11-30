@@ -32,7 +32,8 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         return new UserDto(
                 user.getUsername(),
-                user.getEmail()
+                user.getEmail(),
+                user.isEmailVerified()
         );
     }
 

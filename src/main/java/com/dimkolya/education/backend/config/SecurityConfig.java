@@ -3,6 +3,7 @@ package com.dimkolya.education.backend.config;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -25,6 +26,9 @@ public class SecurityConfig {
                         auth
                                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                                 .requestMatchers("/api/1/user/register", "/api/1/jwt").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/api/1/account/capabilities").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/1/account/email/verify",
+                                        "/api/1/account/password/forgot", "/api/1/account/password/reset").permitAll()
                                 .requestMatchers("/actuator/health").permitAll()
                                 .anyRequest().authenticated())
                 .sessionManagement(session ->
