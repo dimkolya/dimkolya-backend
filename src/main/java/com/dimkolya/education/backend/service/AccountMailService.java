@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,11 +55,11 @@ public class AccountMailService {
     private final JdbcClient jdbc;
     private final PasswordEncoder passwords;
     private final Settings settings;
-    private final ObjectProvider<JavaMailSender> sender;
+    private final ObjectProvider<MailSender> sender;
     private final TaskExecutor executor;
 
     public AccountMailService(JdbcClient jdbc, PasswordEncoder passwords, Settings settings,
-                              ObjectProvider<JavaMailSender> sender, @Qualifier("accountMailExecutor") TaskExecutor executor) {
+                              ObjectProvider<MailSender> sender, @Qualifier("accountMailExecutor") TaskExecutor executor) {
         this.jdbc = jdbc;
         this.passwords = passwords;
         this.settings = settings;
@@ -135,8 +135,8 @@ public class AccountMailService {
         try {
             sender.getObject().send(message);
         } catch (MailException exception) {
-            // SMTP errors can contain the message body or sensitive server details.
-            log.warn("Account email delivery failed; delivery can be requested again after the cooldown");
+            // Provider errors can contain message or recipient details.
+            log.warn("Account email delivery failed. Another message can be requested after the cooldown.");
         }
     }
 
